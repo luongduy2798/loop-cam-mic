@@ -13,15 +13,19 @@ const status = element("status");
 const badge = element("badge");
 const tabName = element("tab-name");
 const tabStatus = element("tab-status");
+const sitePermissions = element("site-permissions");
 const previewButton = element("preview-button");
 const remove = element("remove");
 
-const defaults = { urls: [], camera: "", microphone: "" };
+const sample = "lan_leii.mp4";
+const defaults = { urls: [sample], camera: sample, microphone: sample };
+const sourceUrl = value => value === sample ? chrome.runtime.getURL(sample) : value;
 let settings = defaults;
 let windowId;
 let tabRevision = 0;
 let checking = true;
 let target;
+let siteOrigin;
 let capture = null;
 
 function message(text, error = false) {
@@ -37,6 +41,10 @@ function render(selected = library.value) {
   ]) {
     select.replaceChildren(new Option(placeholder, ""));
     for (const url of settings.urls) {
+      if (url === sample) {
+        select.add(new Option("Video có sẵn · lan_leii.mp4", url));
+        continue;
+      }
       const parsed = new URL(url);
       const name = parsed.pathname.split("/").filter(Boolean).at(-1);
       select.add(new Option(name ? `${name} · ${parsed.hostname}` : parsed.hostname, url));
@@ -58,6 +66,7 @@ function renderTab(text = "") {
   tabStatus.toggleAttribute("data-error", Boolean(capture?.error));
   apply.disabled = !target || !(settings.camera || settings.microphone);
   stop.disabled = !capture?.active;
+  sitePermissions.hidden = !(capture?.active && siteOrigin);
 }
 
 async function save(update, selected) {
@@ -108,6 +117,7 @@ function closePreview() {
 async function refreshTab() {
   const revision = ++tabRevision;
   target = undefined;
+  siteOrigin = undefined;
   capture = null;
   checking = true;
   tabName.textContent = "Tab hiện tại";
@@ -116,7 +126,11 @@ async function refreshTab() {
   try {
     const [tab] = await chrome.tabs.query({ active: true, windowId });
     if (revision !== tabRevision || tab?.id === undefined) return;
-    if (tab.url) tabName.textContent = new URL(tab.url).hostname || "Tab hiện tại";
+    if (tab.url) {
+      const url = new URL(tab.url);
+      tabName.textContent = url.hostname || "Tab hiện tại";
+      if (["https:", "http:"].includes(url.protocol)) siteOrigin = url.origin;
+    }
     const [response] = await chrome.scripting.executeScript({
       target: { tabId: tab.id },
       func: configureCapture,
@@ -154,8 +168,9 @@ async function setCapture(next) {
     throw new Error("Không đổi được nguồn. Bấm biểu tượng Loop Cam & Mic trên tab rồi thử lại.");
   }
   message("");
+  const names = [next?.camera && "Loop Camera", next?.microphone && "Loop Microphone"].filter(Boolean);
   renderTab(capture.active
-    ? "Đã bật. Tắt rồi mở lại cam/mic trên website."
+    ? `Đã bật. Mở cam/mic trên website. Nếu có danh sách thiết bị, chọn ${names.join(" và ")}.`
     : "Đã tắt. Mở lại cam/mic để dùng thiết bị thật.");
 }
 
@@ -208,14 +223,21 @@ previewButton.addEventListener("click", () => {
   previewButton.textContent = "Đóng xem trước";
   previewButton.setAttribute("aria-expanded", "true");
   preview.muted = true;
-  preview.src = url;
+  preview.src = sourceUrl(url);
   preview.play().catch(() => {
-    if (!preview.hidden && preview.src === url) message("Không xem được video. Kiểm tra URL và CORS.", true);
+    if (!preview.hidden && preview.src === sourceUrl(url)) message("Không xem được video. Kiểm tra nguồn video.", true);
   });
 });
 
-apply.addEventListener("click", action(() => setCapture({ camera: settings.camera, microphone: settings.microphone })));
+apply.addEventListener("click", action(() => setCapture({
+  camera: sourceUrl(settings.camera),
+  microphone: sourceUrl(settings.microphone),
+})));
 stop.addEventListener("click", action(() => setCapture(null)));
+sitePermissions.addEventListener("click", action(async () => {
+  if (!siteOrigin || !target) return;
+  await chrome.tabs.create({ windowId, url: "chrome://settings/content/siteDetails?site=" + encodeURIComponent(siteOrigin) });
+}));
 
 try {
   settings = await chrome.storage.local.get(defaults);

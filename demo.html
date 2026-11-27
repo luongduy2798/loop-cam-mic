@@ -4,7 +4,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kiểm tra Loop Cam &amp; Mic</title>
   <h1>Kiểm tra Loop Cam &amp; Mic</h1>
-  <p>Áp dụng cả camera và micro ảo cho tab này trước. Nếu Chrome hỏi quyền dùng thiết bị thật, hãy từ chối.</p>
+  <p>Trong tiện ích, chọn clip cho cả camera và micro rồi bấm Áp dụng. Sau đó bấm nút bên dưới để mở đúng hai thiết bị Loop.</p>
   <button id="start">Nhận camera và micro</button>
   <button id="stop" disabled>Dừng</button>
   <p id="status" role="status"></p>
@@ -19,9 +19,17 @@
       start.disabled = true;
       let stream;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        if (stream.getVideoTracks().length !== 1 || stream.getAudioTracks().length !== 1) {
-          throw new Error("Không nhận đủ một track hình và một track tiếng.");
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const camera = devices.find(input => input.kind === "videoinput" && input.label === "Loop Camera");
+        const mic = devices.find(input => input.kind === "audioinput" && input.label === "Loop Microphone");
+        if (!camera || !mic) throw new Error("Chưa thấy đủ thiết bị Loop. Bấm Áp dụng trong tiện ích.");
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { deviceId: { exact: camera.deviceId } },
+          audio: { deviceId: { exact: mic.deviceId } },
+        });
+        if (stream.getVideoTracks()[0]?.getSettings().deviceId !== camera.deviceId ||
+            stream.getAudioTracks()[0]?.getSettings().deviceId !== mic.deviceId) {
+          throw new Error("Nguồn nhận được khác thiết bị Loop đã chọn.");
         }
         output.srcObject = stream;
         stop.disabled = false;
