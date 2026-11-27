@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kiểm tra Loop Cam &amp; Mic</title>
+  <h1>Kiểm tra Loop Cam &amp; Mic</h1>
+  <p>Áp dụng cả camera và micro ảo cho tab này trước. Nếu Chrome hỏi quyền dùng thiết bị thật, hãy từ chối.</p>
+  <button id="start">Nhận camera và micro</button>
+  <button id="stop" disabled>Dừng</button>
+  <p id="status" role="status"></p>
+  <video id="output" controls autoplay muted playsinline width="480" style="max-width: 100%"></video>
+  <script>
+    const start = document.getElementById("start");
+    const stop = document.getElementById("stop");
+    const status = document.getElementById("status");
+    const output = document.getElementById("output");
+
+    start.onclick = async () => {
+      start.disabled = true;
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        if (stream.getVideoTracks().length !== 1 || stream.getAudioTracks().length !== 1) {
+          throw new Error("Không nhận đủ một track hình và một track tiếng.");
+        }
+        output.srcObject = stream;
+        stop.disabled = false;
+        status.textContent = "Đã nhận cả hai track. Bật tiếng trên khung video để nghe thử.";
+      } catch (error) {
+        stream?.getTracks().forEach(track => track.stop());
+        status.textContent = `${error.name}: ${error.message}`;
+        start.disabled = false;
+      }
+    };
+
+    stop.onclick = () => {
+      output.srcObject.getTracks().forEach(track => track.stop());
+      output.srcObject = null;
+      stop.disabled = true;
+      start.disabled = false;
+      status.textContent = "Đã dừng.";
+    };
+  </script>
+</html>

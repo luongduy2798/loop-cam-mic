@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Loop Cam & Mic",
+  "version": "0.1.0",
+  "description": "Phát video lặp làm nguồn camera và micro cho tab được chọn.",
+  "minimum_chrome_version": "116",
+  "permissions": ["activeTab", "scripting", "storage", "sidePanel"],
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "panel.html" },
+  "action": {
+    "default_title": "Mở Loop Cam & Mic"
+  }
+}

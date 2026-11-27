@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Loop Cam &amp; Mic</title>
+    <link rel="stylesheet" href="panel.css">
+    <script type="module" src="panel.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Loop Cam &amp; Mic</h1>
+    </header>
+
+    <fieldset id="controls" disabled>
+      <section class="card" aria-labelledby="library-title">
+        <h2 id="library-title">Thư viện video</h2>
+        <form id="add">
+          <label for="url">URL video trực tiếp</label>
+          <div class="row">
+            <input id="url" type="url" placeholder="https://…/video.mp4" maxlength="4096" required autocomplete="off" spellcheck="false">
+            <button>Thêm</button>
+          </div>
+        </form>
+        <label for="library">Video đã lưu</label>
+        <select id="library"></select>
+        <div class="row">
+          <button id="preview-button" type="button" aria-controls="preview" aria-expanded="false">Xem trước</button>
+          <button id="remove" type="button">Xóa video</button>
+        </div>
+        <video id="preview" aria-label="Video xem trước" controls muted loop playsinline crossorigin="anonymous" hidden></video>
+      </section>
+
+      <section class="card sources" aria-labelledby="sources-title">
+        <h2 id="sources-title">Nguồn cam và mic</h2>
+        <label>Camera<select id="camera"></select></label>
+        <label>Micro<select id="microphone"></select></label>
+      </section>
+
+      <footer>
+        <div class="row tab-state">
+          <p id="tab-name">Tab hiện tại</p>
+          <span id="badge">Đang kiểm tra</span>
+        </div>
+        <div class="row">
+          <button id="apply" type="button">Áp dụng</button>
+          <button id="stop" type="button">Tắt</button>
+        </div>
+        <p id="tab-status" role="status"></p>
+        <p id="status" role="status"></p>
+      </footer>
+    </fieldset>
+  </body>
+</html>
